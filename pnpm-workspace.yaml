@@ -1,0 +1,8 @@
+# Directories are linked only after they contain a package manifest.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'database'
+
+# pnpm 11 reads this setting from pnpm-workspace.yaml, not from .npmrc.
+engineStrict: true

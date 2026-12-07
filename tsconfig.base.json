@@ -1,0 +1,25 @@
+{
+  // Shared, environment-neutral compiler options.
+  // Applications extend this file and set module, moduleResolution, lib,
+  // types, and jsx for their own runtime. "types": [] blocks automatic
+  // inclusion of @types packages such as Node.js.
+  "compilerOptions": {
+    "target": "ES2023",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": []
+  }
+}
