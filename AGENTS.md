@@ -25,6 +25,34 @@ Explicitly out of scope:
 
 Do not introduce these features unless explicitly requested.
 
+Also out of scope, matching the database design: dispatch, driver management, mechanic assignment, inventory management, and advanced repair job management.
+
+---
+
+## 1.1 POC implementation mode
+
+The current implementation is a client-facing interactive proof of concept. This section applies only to that POC. It does not replace the production architecture, business rules, or database design elsewhere in this file.
+
+The POC demonstrates the product, lets a client explore the workflows, and collects feedback before production development. User experience, a working demonstration, visual quality, and implementation speed come first.
+
+For this POC only:
+
+- Do not implement Fastify, Prisma, PostgreSQL, Docker, Stripe, or any other external service.
+- Keep `apps/api`, `database`, and `infrastructure` reserved for the production implementation.
+- Complete the POC without waiting for milestone-by-milestone approval. Section 9 still applies to production work.
+- Put business calculations behind asynchronous service interfaces and mock providers, not in presentation components.
+- Persist demo data in the browser only, on one shared origin, so the customer and admin applications see the same bookings, prices, hours, and capacity.
+- Keep those service interfaces replaceable by HTTP providers later, so the frontend does not need to be rewritten when the API arrives.
+- Branding is provisional until approved brand assets exist.
+
+Production requirements remain in force for later milestones: the API owns availability, prices, VAT, and payment state; webhooks are verified; card data is never stored; money is integer pence; timestamps are UTC; the workshop timezone is `Europe/London`.
+
+Demo-only stand-ins, which must not be copied into production:
+
+- Password hashes are a prefixed SHA-256 digest so the browser demo has no plaintext passwords. Production must use a memory-hard password hash.
+- Online payment uses a provider id of `demo`. It is not Stripe and must not be presented as a real charge.
+- The in-browser store serialises writes in one tab. That stands in for the PostgreSQL workshop lock. It is not a multi-user database.
+
 ---
 
 ## 2. Business Rules
@@ -299,6 +327,8 @@ Do not consider a feature complete without appropriate tests.
 ## 9. Implementation Workflow
 
 This project must be implemented incrementally using Cursor.
+
+Section 1.1 is the exception for the interactive POC. Production milestones still follow the steps below.
 
 For every milestone:
 

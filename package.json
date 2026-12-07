@@ -9,6 +9,11 @@
     "pnpm": ">=11.24.0 <12"
   },
   "scripts": {
+    "dev": "node scripts/demo-dev.mjs",
+    "build": "pnpm --recursive --if-present run build",
+    "preview": "node scripts/demo-preview.mjs",
+    "typecheck": "pnpm --recursive --if-present run typecheck",
+    "test": "pnpm --recursive --if-present run test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

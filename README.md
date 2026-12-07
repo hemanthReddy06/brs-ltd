@@ -10,6 +10,19 @@ Customers can check out as guests. Registration is optional. One API owns pricin
 
 Confirmed business requirements stay in `AGENTS.md`.
 
+## Interactive demo
+
+The current apps are a browser-local proof of concept. They do not use the API, database, or a payment provider. Run both from one address so they share bookings and settings:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Customer: [http://localhost:4000](http://localhost:4000). Admin: [http://localhost:4000/admin/](http://localhost:4000/admin/).
+
+Sample administrator: `admin@brsconnect.example` / `Workshop-demo-1`. Sample customer: `james.whitfield@example.com` / `Customer-demo-1`. The data lives in this browser only. Details are in [docs/implementation/POC.md](docs/implementation/POC.md).
+
 ## Approved technology stack
 
 Installed for the foundation:
@@ -93,17 +106,16 @@ pnpm install --frozen-lockfile
 
 ## Root commands
 
-| Command             | What it checks                       |
-| ------------------- | ------------------------------------ |
-| `pnpm lint`         | ESLint for JavaScript and TypeScript |
-| `pnpm format`       | Prettier write                       |
-| `pnpm format:check` | Prettier check                       |
-
-`dev`, `build`, `typecheck`, `test`, and `clean` are not root scripts. No application package defines them, so a root script would pass without checking anything. When a workspace package adds one of those scripts, wire the root command to:
-
-```bash
-pnpm --recursive --if-present run <script>
-```
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `pnpm dev`          | Customer app at `/` and admin at `/admin/` on port 4000 |
+| `pnpm build`        | Production build of both applications                   |
+| `pnpm preview`      | Serve those builds together on port 4000                |
+| `pnpm test`         | Demo booking, capacity, and payment tests               |
+| `pnpm typecheck`    | TypeScript for every package that defines the script    |
+| `pnpm lint`         | ESLint for JavaScript and TypeScript                    |
+| `pnpm format`       | Prettier write                                          |
+| `pnpm format:check` | Prettier check                                          |
 
 `clean` should remove that package's own build output once the package produces output. Type-aware ESLint rules stay disabled until an application tsconfig includes source files.
 
@@ -113,4 +125,6 @@ Current work stays on `development`. Do not add branches for the foundation. Do 
 
 ## Implementation status
 
-Milestone 1, project foundation, is complete. The milestone list is in `docs/implementation/ROADMAP.md`. No customer, admin, API, or database application is scaffolded.
+Milestone 1, project foundation, is complete. Milestone 2.1 database design is drafted in `docs/database/` for review. No Prisma schema, migration, Docker service, or production API is implemented.
+
+The interactive POC adds the customer and admin applications on top of that foundation. It is described in `docs/implementation/POC.md`. The milestone list is in `docs/implementation/ROADMAP.md`.
