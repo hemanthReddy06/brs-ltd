@@ -806,6 +806,7 @@ export function createDemoClient(options: DemoClientOptions) {
         await pause();
         const db = await read();
         const user = await userFromSession(db);
+        if (!user) session.setToken(null);
         return user ? sessionUser(db, user) : null;
       },
       async updateProfile(input: unknown): Promise<SessionUser> {

@@ -9,11 +9,6 @@ const links = [
     copy: 'Contact details, vehicles and booking history.',
   },
   {
-    to: '/workshop',
-    title: 'Workshop',
-    copy: 'Hours, capacity, closures and prices in force.',
-  },
-  {
     to: '/services',
     title: 'Services',
     copy: 'Names, durations and VAT-inclusive prices.',

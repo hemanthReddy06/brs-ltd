@@ -6,6 +6,8 @@ import { App } from './app.tsx';
 import { SessionProvider } from './session.tsx';
 import './styles.css';
 
+document.documentElement.classList.add('customer-app');
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element was not found.');
 

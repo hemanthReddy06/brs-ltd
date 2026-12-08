@@ -1,19 +1,23 @@
-import { formatPence } from '@brs/shared-types';
+import {
+  BOOKING_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  bookingStatusTone,
+  formatPence,
+} from '@brs/shared-types';
 import {
   Alert,
   Button,
-  Card,
   QueryGate,
-  TextField,
+  StatusBadge,
   useSubscribedQuery,
 } from '@brs/ui';
+import { Check } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { AddressLines } from '../components/address-lines.tsx';
+import { formatAddress } from '../components/workshop.ts';
 import { FocusFrame } from '../shell.tsx';
 import { useClient } from '../session.tsx';
-
-const SUCCESS_CARD = '4242424242424242';
-const DECLINE_CARD = '4000000000000002';
 
 export function PayPage() {
   const client = useClient();
@@ -23,43 +27,19 @@ export function PayPage() {
     () => client.bookings.getKnown(reference),
     [client, reference],
   );
+  const workshopQuery = useCallback(
+    () => client.workshops.getPrimary(),
+    [client],
+  );
   const booking = useSubscribedQuery(client.subscribe, load);
-  const [name, setName] = useState('');
-  const [number, setNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [code, setCode] = useState('');
+  const workshop = useSubscribedQuery(client.subscribe, workshopQuery);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'succeeded' | 'failed' | null>(null);
 
-  async function pay(forceDecline = false) {
+  async function pay(outcome: 'succeeded' | 'failed') {
     const current = booking.data;
     if (!current) return;
-    const digits = number.replace(/\s/g, '');
-    if (
-      !forceDecline &&
-      (name.trim().length < 2 ||
-        digits.length < 16 ||
-        expiry.length < 4 ||
-        code.length < 3)
-    ) {
-      setError(
-        'Enter the demonstration card details to continue. Nothing is stored.',
-      );
-      return;
-    }
-    const outcome =
-      forceDecline || digits === DECLINE_CARD
-        ? 'failed'
-        : digits === SUCCESS_CARD
-          ? 'succeeded'
-          : null;
-    if (!outcome) {
-      setError(
-        'Use 4242 4242 4242 4242 for a successful payment, or 4000 0000 0000 0002 for a decline.',
-      );
-      return;
-    }
-    setBusy(true);
+    setBusy(outcome);
     setError(null);
     try {
       const updated = await client.payments.completeDemoCheckout(
@@ -71,7 +51,7 @@ export function PayPage() {
         navigate(`/book/confirmation/${updated.publicReference}`);
       else
         setError(
-          'The demonstration payment was declined. The appointment is still held. Try the successful card.',
+          'The demonstration payment was declined. The appointment is still held.',
         );
     } catch (caught) {
       setError(
@@ -80,77 +60,95 @@ export function PayPage() {
           : 'Payment could not be completed.',
       );
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   return (
     <FocusFrame
       title="Payment"
-      step="Demonstration only"
-      onBack={() => navigate('/book')}
+      description="This is a demonstration. No card is requested and nothing is charged."
+      onBack={() => navigate('/bookings')}
     >
       <QueryGate state={booking}>
-        {(current) => (
-          <div className="flex flex-col gap-4">
-            <Card className="p-4">
-              <p className="text-sm text-ink-soft">{current.publicReference}</p>
-              <p className="mt-1 text-2xl font-semibold">
-                {formatPence(current.totalGrossPence)}
-              </p>
-              <p className="mt-1 text-sm text-ink-soft">
-                {current.scheduleLabel}
-              </p>
-            </Card>
-            <Alert tone="info">
-              This does not charge a card. The booking is confirmed only after
-              the demonstration payment service accepts it. Card details stay in
-              this form and are not saved.
-            </Alert>
-            {error ? <Alert tone="danger">{error}</Alert> : null}
-            <Card className="flex flex-col gap-3 p-4">
-              <TextField
-                label="Name on card"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                autoComplete="cc-name"
-              />
-              <TextField
-                label="Card number"
-                inputMode="numeric"
-                value={number}
-                onChange={(event) => setNumber(event.target.value)}
-                autoComplete="off"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <TextField
-                  label="Expiry"
-                  placeholder="MM/YY"
-                  value={expiry}
-                  onChange={(event) => setExpiry(event.target.value)}
-                  autoComplete="off"
-                />
-                <TextField
-                  label="Security code"
-                  inputMode="numeric"
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  autoComplete="off"
-                />
-              </div>
-              <Button fullWidth busy={busy} onClick={() => void pay(false)}>
-                Pay {formatPence(current.totalGrossPence)}
-              </Button>
-              <button
-                type="button"
-                className="min-h-11 text-sm text-ink-soft underline"
-                onClick={() => void pay(true)}
-              >
-                Preview a declined payment
-              </button>
-            </Card>
-          </div>
-        )}
+        {(current) => {
+          const payment = current.payments.at(-1);
+          return (
+            <div className="flex max-w-lg flex-col gap-4">
+              <section className="rounded-lg border border-line bg-card p-4">
+                <p className="text-sm text-ink-soft">
+                  {current.publicReference}
+                </p>
+                <p className="mt-1 text-3xl font-semibold">
+                  {formatPence(current.totalGrossPence)}
+                </p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {current.scheduleLabel}
+                </p>
+                <p className="mt-3 text-sm">
+                  {current.registrationNumber}
+                  {current.vehicleLabel ? ` · ${current.vehicleLabel}` : ''}
+                </p>
+                <ul className="mt-3 flex flex-col gap-1 text-sm">
+                  {current.items.map((item) => (
+                    <li
+                      key={item.workshopServiceId}
+                      className="flex justify-between gap-3"
+                    >
+                      <span>{item.serviceName}</span>
+                      <span>{formatPence(item.grossPence)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {workshop.data ? (
+                  <p className="mt-3 text-sm text-ink-soft">
+                    {workshop.data.name}. {formatAddress(workshop.data)}.
+                  </p>
+                ) : null}
+              </section>
+              <Alert tone="info">
+                Choose a demonstration result. The visit is confirmed only after
+                the payment service accepts it.
+              </Alert>
+              {error ? <Alert tone="danger">{error}</Alert> : null}
+              {current.status === 'confirmed' ? (
+                <Button
+                  fullWidth
+                  onClick={() =>
+                    navigate(`/book/confirmation/${current.publicReference}`)
+                  }
+                >
+                  View confirmation
+                </Button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Button
+                    fullWidth
+                    busy={busy === 'succeeded'}
+                    disabled={busy !== null}
+                    onClick={() => void pay('succeeded')}
+                  >
+                    Simulate successful payment
+                  </Button>
+                  <Button
+                    fullWidth
+                    variant="secondary"
+                    busy={busy === 'failed'}
+                    disabled={busy !== null}
+                    onClick={() => void pay('failed')}
+                  >
+                    Simulate declined payment
+                  </Button>
+                </div>
+              )}
+              {payment ? (
+                <p className="text-sm text-ink-soft">
+                  Latest payment: {PAYMENT_STATUS_LABELS[payment.status]}
+                </p>
+              ) : null}
+            </div>
+          );
+        }}
       </QueryGate>
     </FocusFrame>
   );
@@ -164,45 +162,94 @@ export function ConfirmationPage() {
     () => client.bookings.getKnown(reference),
     [client, reference],
   );
+  const workshopQuery = useCallback(
+    () => client.workshops.getPrimary(),
+    [client],
+  );
   const booking = useSubscribedQuery(client.subscribe, load);
+  const workshop = useSubscribedQuery(client.subscribe, workshopQuery);
   return (
-    <FocusFrame title="Booking" onBack={() => navigate('/bookings')}>
+    <FocusFrame title="Your visit" heading={false} onBack={() => navigate('/')}>
       <QueryGate state={booking}>
-        {(current) => (
-          <Card className="flex flex-col gap-3 p-4">
-            <p className="text-sm font-medium text-brand">
-              {current.status === 'confirmed'
-                ? 'Visit confirmed'
-                : 'Payment not confirmed yet'}
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {current.publicReference}
-            </h1>
-            <p className="text-sm text-ink-soft">{current.scheduleLabel}</p>
-            <p className="text-sm">
-              {current.registrationNumber} · {current.customerName}
-            </p>
-            <ul className="text-sm">
-              {current.items.map((item) => (
-                <li
-                  key={item.serviceId}
-                  className="flex justify-between gap-3 py-1"
+        {(current) => {
+          const confirmed = current.status === 'confirmed';
+          const payment = current.payments.at(-1);
+          return (
+            <div className="mx-auto flex max-w-lg flex-col gap-5">
+              <div className="flex flex-col items-start gap-3">
+                <span className="inline-flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+                  <Check className="size-6" aria-hidden="true" />
+                </span>
+                <h2 className="text-2xl font-semibold tracking-tight">
+                  {confirmed
+                    ? 'You are booked in'
+                    : 'Payment has not confirmed this visit yet'}
+                </h2>
+                <p className="text-3xl font-semibold tracking-tight">
+                  {current.publicReference}
+                </p>
+                <StatusBadge
+                  tone={bookingStatusTone(current.status)}
+                  label={BOOKING_STATUS_LABELS[current.status]}
+                />
+              </div>
+              <section className="rounded-lg border border-line bg-card p-4 text-sm">
+                <p className="text-lg font-semibold">{current.scheduleLabel}</p>
+                <p className="mt-2">
+                  {current.registrationNumber}
+                  {current.vehicleLabel ? ` · ${current.vehicleLabel}` : ''}
+                </p>
+                <p className="text-ink-soft">{current.customerName}</p>
+                {workshop.data ? (
+                  <AddressLines
+                    className="mt-3 text-ink-soft"
+                    profile={workshop.data}
+                  />
+                ) : null}
+                <ul className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
+                  {current.items.map((item) => (
+                    <li
+                      key={item.workshopServiceId}
+                      className="flex justify-between gap-3"
+                    >
+                      <span>{item.serviceName}</span>
+                      <span>{formatPence(item.grossPence)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 flex justify-between gap-3 font-semibold">
+                  <span>{confirmed ? 'Total paid' : 'Total'}</span>
+                  <span>{formatPence(current.totalGrossPence)}</span>
+                </p>
+                <p className="mt-1 text-ink-soft">
+                  {payment
+                    ? PAYMENT_STATUS_LABELS[payment.status]
+                    : 'No payment recorded'}
+                  . Price includes VAT.
+                </p>
+              </section>
+              <p className="text-sm text-ink-soft">
+                {confirmed
+                  ? 'The workshop has this visit. Bring the reference with you.'
+                  : 'The appointment stays held until payment succeeds or the hold expires.'}
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Link
+                  to="/bookings"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white"
                 >
-                  <span>{item.serviceName}</span>
-                  <span>{formatPence(item.grossPence)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="font-semibold">
-              Total {formatPence(current.totalGrossPence)}, including VAT
-            </p>
-            <p className="text-sm text-ink-soft">
-              {current.status === 'confirmed'
-                ? 'The workshop has this visit. Bring this reference with you.'
-                : 'The appointment stays held until payment succeeds or the hold expires.'}
-            </p>
-          </Card>
-        )}
+                  View booking
+                </Link>
+                <Link
+                  to="/"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-4 text-sm font-medium"
+                >
+                  Return home
+                </Link>
+              </div>
+            </div>
+          );
+        }}
       </QueryGate>
     </FocusFrame>
   );

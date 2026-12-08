@@ -1,8 +1,11 @@
 import type { BookingStatus } from '@brs/shared-types';
 import {
   BOOKING_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
   bookingStatusTone,
+  formatDuration,
   formatPence,
+  paymentStatusTone,
 } from '@brs/shared-types';
 import {
   Card,
@@ -84,6 +87,7 @@ export function BookingsPage() {
                       <th className="px-3 py-3 font-medium">When</th>
                       <th className="px-3 py-3 font-medium">Customer</th>
                       <th className="px-3 py-3 font-medium">Vehicle</th>
+                      <th className="px-3 py-3 font-medium">Work</th>
                       <th className="px-3 py-3 font-medium">Status</th>
                       <th className="px-3 py-3 font-medium">Total</th>
                     </tr>
@@ -108,6 +112,14 @@ export function BookingsPage() {
                         <td className="px-3 py-3">{booking.customerName}</td>
                         <td className="px-3 py-3">
                           {booking.registrationNumber}
+                        </td>
+                        <td className="px-3 py-3">
+                          {booking.items
+                            .map((item) => item.serviceName)
+                            .join(', ')}
+                          <span className="block text-ink-soft">
+                            {formatDuration(booking.durationMinutes)}
+                          </span>
                         </td>
                         <td className="px-3 py-3">
                           <StatusBadge
@@ -142,16 +154,25 @@ function BookingCard({
     registrationNumber: string;
     status: BookingStatus;
     totalGrossPence: number;
+    durationMinutes: number;
+    items: Array<{ serviceName: string }>;
+    payments: Array<{ status: keyof typeof PAYMENT_STATUS_LABELS }>;
   };
 }) {
+  const payment = booking.payments.at(-1);
   return (
     <Link to={`/bookings/${booking.id}`}>
-      <Card className="p-4">
+      <Card className="px-3 py-3">
         <div className="flex items-start justify-between gap-3">
           <span>
             <span className="block font-medium">{booking.scheduleLabel}</span>
-            <span className="block text-sm text-ink-soft">
+            <span className="block text-sm">
               {booking.customerName} · {booking.registrationNumber}
+            </span>
+            <span className="block text-sm text-ink-soft">
+              {booking.items.map((item) => item.serviceName).join(', ')}
+              {' · '}
+              {formatDuration(booking.durationMinutes)}
             </span>
             <span className="block text-sm text-ink-soft">
               {booking.publicReference}
@@ -162,8 +183,16 @@ function BookingCard({
             label={BOOKING_STATUS_LABELS[booking.status]}
           />
         </div>
-        <p className="mt-2 text-sm font-semibold">
-          {formatPence(booking.totalGrossPence)}
+        <p className="mt-2 flex items-center justify-between gap-3 text-sm">
+          <span className="font-semibold">
+            {formatPence(booking.totalGrossPence)}
+          </span>
+          {payment ? (
+            <StatusBadge
+              tone={paymentStatusTone(payment.status)}
+              label={PAYMENT_STATUS_LABELS[payment.status]}
+            />
+          ) : null}
         </p>
       </Card>
     </Link>

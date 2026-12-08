@@ -28,7 +28,13 @@ export const phoneSchema = z
   .max(20, 'Phone number must be 20 characters or fewer.')
   .refine((value) => /^[0-9+() -]+$/.test(value), {
     error: 'Enter a phone number using digits and spaces.',
-  });
+  })
+  .refine(
+    (value) => /^(\+44\d{10}|0\d{10})$/.test(value.replace(/[^\d+]/g, '')),
+    {
+      error: 'Enter a UK phone number, such as 07123 456789.',
+    },
+  );
 
 export const passwordSchema = z
   .string()

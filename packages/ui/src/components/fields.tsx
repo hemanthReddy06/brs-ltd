@@ -29,7 +29,7 @@ function FieldShell({
 }
 
 const control =
-  'min-h-11 w-full rounded-lg border border-line bg-card px-3 text-ink outline-none placeholder:text-ink-soft/70';
+  'min-h-11 w-full rounded-lg border border-line bg-card px-3 text-ink outline-none placeholder:text-ink-soft';
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;

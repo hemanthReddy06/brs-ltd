@@ -13,6 +13,11 @@ export interface SessionPort {
 const TOKEN_KEY = 'brs.connect.demo.session';
 const GRANTS_KEY = 'brs.connect.demo.grants';
 
+export function peekDemoSessionToken(): boolean {
+  if (typeof sessionStorage === 'undefined') return false;
+  return sessionStorage.getItem(TOKEN_KEY) !== null;
+}
+
 export function createMemorySession(): SessionPort {
   let token: string | null = null;
   let grants: AccessGrant[] = [];

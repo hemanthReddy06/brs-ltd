@@ -5,3 +5,12 @@
 @import 'tailwindcss';
 @import '@brs/ui/theme.css';
 @source '../../../packages/ui/src';
+
+/* Customer-only surface. The admin app does not set this class. */
+html.customer-app {
+  --color-paper: #f5f6f4;
+  --color-paper-deep: #e7ece9;
+  --color-card: #ffffff;
+  --color-line: #d8e0db;
+  background: #f5f6f4;
+}

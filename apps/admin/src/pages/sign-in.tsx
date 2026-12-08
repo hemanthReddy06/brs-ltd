@@ -1,10 +1,11 @@
 import { DEMO_ACCOUNTS } from '@brs/api-client';
 import { Alert, BrandMark, Button, Card, TextField } from '@brs/ui';
 import { useState, type FormEvent } from 'react';
-import { useClient } from '../session.tsx';
+import { useClient, useSession } from '../session.tsx';
 
 export function SignInPage() {
   const client = useClient();
+  const { sessionEnded } = useSession();
   const [email, setEmail] = useState<string>(DEMO_ACCOUNTS.administrator.email);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +39,11 @@ export function SignInPage() {
           Manage bookings, prices and the Manchester diary.
         </p>
       </div>
+      {sessionEnded ? (
+        <Alert tone="warning">
+          Your session ended. Sign in again to open the diary.
+        </Alert>
+      ) : null}
       <Card className="p-4">
         <form
           className="flex flex-col gap-3"

@@ -9,6 +9,7 @@ export {
 export {
   createBrowserSession,
   createMemorySession,
+  peekDemoSessionToken,
 } from './persistence/session.ts';
 export { createBrowserStore, createMemoryStore } from './persistence/store.ts';
 export type {

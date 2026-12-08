@@ -20,6 +20,11 @@ export function useSubscribedQuery<T>(
     error: null,
     loading: true,
   });
+  const trackedQuery = useRef(query);
+  if (trackedQuery.current !== query) {
+    trackedQuery.current = query;
+    setState({ data: null, error: null, loading: true });
+  }
   const request = useRef(0);
   const settledQuery = useRef<typeof query | null>(null);
   const reload = useCallback(() => {

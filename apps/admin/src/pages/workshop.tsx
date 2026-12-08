@@ -213,36 +213,42 @@ export function WorkshopPage() {
                     )
                   }
                 />
-                <TextField
-                  label="Opens"
-                  type="time"
-                  value={day.opensAt}
-                  disabled={day.isClosed}
-                  onChange={(event) =>
-                    setDays((current) =>
-                      current.map((item) =>
-                        item.isoWeekday === day.isoWeekday
-                          ? { ...item, opensAt: event.target.value }
-                          : item,
-                      ),
-                    )
-                  }
-                />
-                <TextField
-                  label="Closes"
-                  type="time"
-                  value={day.closesAt}
-                  disabled={day.isClosed}
-                  onChange={(event) =>
-                    setDays((current) =>
-                      current.map((item) =>
-                        item.isoWeekday === day.isoWeekday
-                          ? { ...item, closesAt: event.target.value }
-                          : item,
-                      ),
-                    )
-                  }
-                />
+                {day.isClosed ? (
+                  <p className="text-sm text-ink-soft sm:col-span-2">
+                    No opening hours
+                  </p>
+                ) : (
+                  <>
+                    <TextField
+                      label="Opens"
+                      type="time"
+                      value={day.opensAt}
+                      onChange={(event) =>
+                        setDays((current) =>
+                          current.map((item) =>
+                            item.isoWeekday === day.isoWeekday
+                              ? { ...item, opensAt: event.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                    <TextField
+                      label="Closes"
+                      type="time"
+                      value={day.closesAt}
+                      onChange={(event) =>
+                        setDays((current) =>
+                          current.map((item) =>
+                            item.isoWeekday === day.isoWeekday
+                              ? { ...item, closesAt: event.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                  </>
+                )}
               </div>
             ))}
             <Button
@@ -274,7 +280,7 @@ export function WorkshopPage() {
                 className="flex items-center justify-between gap-3 text-sm"
               >
                 <span>
-                  {closure.startsOn} to {closure.endsOn}
+                  {formatClosure(closure.startsOn, closure.endsOn)}
                   {closure.reason ? ` · ${closure.reason}` : ''}
                 </span>
                 <Button
@@ -343,4 +349,16 @@ export function WorkshopPage() {
       )}
     </QueryGate>
   );
+}
+
+function formatClosure(startsOn: string, endsOn: string): string {
+  const format = (value: string) =>
+    new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${value}T12:00:00Z`));
+  if (startsOn === endsOn) return format(startsOn);
+  return `${format(startsOn)} to ${format(endsOn)}`;
 }
